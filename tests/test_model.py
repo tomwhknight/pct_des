@@ -73,3 +73,42 @@ def test_arrivals_follow_day_hour_profile():
     day_share = np.isin(hour, range(10, 20)).mean()
     expected = arrival_weights().reshape(7, 24)[:, 10:20].sum() / arrival_weights().sum()
     assert abs(day_share - expected) < 0.03
+
+
+def test_site_params_load_and_override():
+    from pct_des import run_trial, site_params
+
+    assert site_params("NMG")["mean_arrivals_per_day"] == 19.7
+    out = run_trial({"number_of_runs": 2, **SMALL}, site="NMG")
+    assert out["params"]["mean_arrivals_per_day"] == 19.7
+    out = run_trial({"number_of_runs": 2, "mean_arrivals_per_day": 5.0, **SMALL}, site="NMG")
+    assert out["params"]["mean_arrivals_per_day"] == 5.0  # params beat site values
+    assert g.mean_arrivals_per_day == g.as_dict()["mean_arrivals_per_day"]  # g reset after
+
+
+def test_repeat_by_band_and_night_turnaround():
+    from pct_des import run_trial
+
+    no_repeat_if_low = {"<0.25": (0, 0, 0), "0.25-0.5": (0, 0, 0),
+                        "0.5-2": (1, 1, 1), "2+": (1, 1, 1)}
+    out = run_trial({"number_of_runs": 2, "p_repeat_by_band": no_repeat_if_low,
+                     "lab_tat_median_min_night": 600.0, **SMALL})
+    t = out["tests"]
+    first = t[t.test_number == 1]
+    low_ids = set(first.loc[first.value < 0.5, ["run_number", "Patient ID"]].itertuples(index=False))
+    repeats = t[t.test_number > 1][["run_number", "Patient ID"]].itertuples(index=False)
+    assert not low_ids & set(repeats)
+    tat = t.t_result - t.t_sample
+    night = ((t.t_sample % 1440) / 60).pipe(lambda h: (h >= 22) | (h < 6))
+    assert tat[night].median() > 3 * tat[~night].median()
+
+
+def test_calibration_table_runs():
+    from pct_des import calibration_table, run_trial
+
+    out = run_trial({"number_of_runs": 2, **SMALL})
+    cal = calibration_table(out["patients"], out["tests"])
+    pct = cal.query("item == '00_counts' and measure == 'percent_admissions_with_pct'").model.iloc[0]
+    assert 85 < pct < 100
+    bands = cal.query("item == '09_first_pct_band'").model.sum()
+    assert abs(bands - 100) < 1e-6

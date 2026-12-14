@@ -20,6 +20,7 @@ scenario, not from chance.
 """
 
 import math
+from statistics import NormalDist
 from functools import lru_cache
 from pathlib import Path
 
@@ -53,6 +54,30 @@ def arrival_weights(site="WYT"):
     if len(w) != HOURS_PER_WEEK:
         raise ValueError(f"{ARRIVAL_PROFILE} needs 168 rows (7 days x 24 hours)")
     return w / w.mean()
+
+
+BANDS = [(0.25, "<0.25"), (0.5, "0.25-0.5"), (2.0, "0.5-2"), (math.inf, "2+")]
+
+
+def pct_band(value):
+    """First-PCT band, as in the TRE script (items 5 and 9)."""
+    for upper, label in BANDS:
+        if value < upper:
+            return label
+
+
+def is_night(t):
+    """22:00-06:00, the TRE script's overnight period."""
+    hour = (t % MINS_PER_DAY) / 60
+    return hour >= 22 or hour < 6
+
+
+def time_to_first_pct(u):
+    """Hours from arrival to first PCT for a uniform draw u (inverse CDF)."""
+    if g.first_pct_cdf:
+        hours, shares = zip(*g.first_pct_cdf)
+        return float(np.interp(u, shares, hours))
+    return g.first_pct_median_h * math.exp(g.first_pct_sigma * NormalDist().inv_cdf(u))
 
 
 def next_clock_time(t, hour):
@@ -93,6 +118,7 @@ class Model:
         self.rng_biology = np.random.default_rng(biology_ss)
 
         self.results_df = pd.DataFrame()
+        self.tests_df = pd.DataFrame()
         self.run_summary = {}
 
     # ------------------------------------------------------------------
@@ -237,10 +263,14 @@ class Model:
         if not g.pct_available:
             return
         rng = patient.rng_testing
-        delay_h = Lognormal(g.first_pct_median_h, g.first_pct_sigma, rng).sample()
-        if not bernoulli(rng, g.p_pct0_taken):
+        # Fixed number of draws up front, so the same patient is treated alike
+        # whatever the settings.
+        u_taken, u_before, u_delay = rng.random(3)
+        delay_h = time_to_first_pct(u_delay)
+        if u_taken >= g.p_pct0_taken:
             return
-        yield self.env.timeout(delay_h * 60)
+        if u_before >= g.p_first_pct_before_arrival:
+            yield self.env.timeout(delay_h * 60)
 
         n = 0
         while patient.t_abx_stop is None:
@@ -253,14 +283,30 @@ class Model:
 
             if n >= g.max_pct_tests:
                 return
-            p_repeat = g.p_repeat_2 if n == 1 else g.p_repeat_3 if n == 2 else g.p_repeat_later
-            if not bernoulli(rng, p_repeat):
+            if not bernoulli(rng, self.p_repeat(patient, n)):
                 return
-            earliest = self.env.now + g.min_hours_between_tests * 60
-            yield self.env.timeout(next_clock_time(earliest, g.blood_round_hour) - self.env.now)
+            yield self.env.timeout(self.time_to_next_test(rng))
+
+    def p_repeat(self, patient, n_done):
+        """P(another test | n_done tests so far), by first-PCT band if given."""
+        step = min(n_done, 3) - 1  # 0: 2nd test, 1: 3rd, 2: 4th or later
+        if g.p_repeat_by_band:
+            return g.p_repeat_by_band[pct_band(patient.tests[0]["value"])][step]
+        return (g.p_repeat_2, g.p_repeat_3, g.p_repeat_later)[step]
+
+    def time_to_next_test(self, rng):
+        """Minutes until the next sample."""
+        if g.repeat_timing == "gap":
+            return Lognormal(g.test_gap_median_h, g.test_gap_sigma, rng).sample() * 60
+        earliest = self.env.now + g.min_hours_between_tests * 60
+        return next_clock_time(earliest, g.blood_round_hour) - self.env.now
 
     def lab_result(self, patient, test):
-        tat = Lognormal(g.lab_tat_median_min, g.lab_tat_sigma, patient.rng_testing).sample()
+        if is_night(test["t_sample"]):
+            median, sigma = g.lab_tat_median_min_night, g.lab_tat_sigma_night
+        else:
+            median, sigma = g.lab_tat_median_min, g.lab_tat_sigma
+        tat = Lognormal(median, sigma, patient.rng_testing).sample()
         yield self.env.timeout(tat)
         test["t_result"] = self.env.now
         if (patient.t_first_supporting_result is None and patient.t_abx_stop is None
@@ -315,6 +361,13 @@ class Model:
                 "n_stop_advice_not_followed": p.n_stop_advice_not_followed,
             })
         self.results_df = pd.DataFrame(rows).set_index("Patient ID")
+        self.tests_df = pd.DataFrame([
+            {"Patient ID": p.id, "run_number": self.run_number, "test_number": i + 1,
+             "t_arrival": p.t_arrival, "t_sample": t["t_sample"], "t_result": t["t_result"],
+             "value": t["value"], "curve_type": p.curve_type}
+            for p in self.patients for i, t in enumerate(p.tests)
+        ], columns=["Patient ID", "run_number", "test_number", "t_arrival", "t_sample",
+                    "t_result", "value", "curve_type"])
         df = self.results_df
         self.run_summary = summarise_patients(df)
 

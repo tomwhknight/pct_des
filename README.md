@@ -22,6 +22,18 @@ followed. The course ends at the first of: PCT-advised stop, usual length.
 Both scenarios simulate the same patients (common random numbers), so differences come from the
 scenario, not chance.
 
+## Hospitals
+
+Three sites (MRI, NMG, WYT). Each has its own values for how it works (arrivals, PCT testing, lab
+turnaround: `SITE_SPECIFIC` and `SITE_PARAMS` in `g.py`). PCT biology is shared (pooled across
+sites) and clinician behaviour is shared (from the literature). So far only admissions per day
+differ; the rest are filled in from the TRE outputs.
+
+## Calibration
+
+`calibration.py` applies the TRE script's definitions (analysis/pct/01_pct_params.R, items 00-15)
+to the simulated tests, so each TRE value can sit next to the model's.
+
 ## Layout
 
 ```
@@ -30,10 +42,12 @@ src/pct_des/
   patient.py        Patient (attributes only)
   model.py          Model: generators, PCT curve, stop decision, results
   trial.py          Trial: multiple runs, summary with 95% CI
-  run.py            single_run / run_trial / compare
+  run.py            single_run / run_trial / compare / run_sites
+  calibration.py    model's version of the TRE outputs
   distributions.py  seeded distributions with .sample()
 app/streamlit_app.py
 docs/parameters.md  parameter table (generated)
+docs/parked_scenarios_and_app.md  agreed but not built: scenarios, sweep, app redesign
 scripts/make_parameter_table.py
 tests/test_model.py
 archive/            previous version of the model
@@ -44,6 +58,7 @@ archive/            previous version of the model
 ```bash
 pip install -r requirements.txt
 python run.py                          # baseline vs higher adherence, printed
+python -c "import sys; sys.path.insert(0,'src'); from pct_des import run_sites; print(run_sites()['summary'])"
 streamlit run app/streamlit_app.py     # the app
 python -m pytest -q                    # sanity checks
 python scripts/make_parameter_table.py # regenerate docs/parameters.md after editing g.py

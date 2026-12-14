@@ -1,6 +1,8 @@
 """PCT-guided antibiotic stopping: a discrete-event simulation test bed."""
 
-from .g import g, parameter_table
-from .run import compare, run_trial, single_run
+from .calibration import calibration_table
+from .g import SITE_PARAMS, g, parameter_table, site_params
+from .run import compare, run_sites, run_trial, single_run
 
-__all__ = ["g", "parameter_table", "single_run", "run_trial", "compare"]
+__all__ = ["g", "parameter_table", "site_params", "SITE_PARAMS", "single_run", "run_trial",
+           "compare", "run_sites", "calibration_table"]

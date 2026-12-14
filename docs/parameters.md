@@ -20,15 +20,15 @@ extraction list; those values replace the placeholder when available.
 
 | Parameter | Default | Unit | Source | Setting | Scenario lever | Notes / where to refine |
 |---|---|---|---|---|---|---|
-| p_low_pct | 0.6 | proportion | E | ED |  | PRONTO Table s14: ~60% <0.5 ug/L. TRE item 9 |
+| p_low_pct | 0.7 | proportion | E | Admissions |  | Calibrated so simulated first-PCT bands match TRE item 09 (pooled 51/15/18/16%) |
 | p_nonresponder | 0.2 | proportion | A | - |  | TRE item 11; Meisner 2002 |
 | p_pre_peak | 0.3 | proportion | A | - |  | TRE item 13 |
-| low_pct_median | 0.1 | ug/L | A | - |  | TRE item 9 |
-| low_pct_sigma | 0.7 | SD log | A | - |  | TRE item 9 |
-| high_pct_median | 2.5 | ug/L | E | ED |  | Fitted to PRONTO bands 0.5-1.9 / >=2. TRE item 10 |
-| high_pct_sigma | 1.3 | SD log | E | ED |  | As above |
-| responder_half_life_median_h | 24.0 | hours | L | - |  | Meisner 2002 (~24 h). TRE item 12 |
-| responder_half_life_sigma | 0.35 | SD log | A | - |  | TRE item 12 |
+| low_pct_median | 0.16 | ug/L | E | Admissions |  | Fitted: P(<0.25 | <0.5) = 77% (TRE item 09) |
+| low_pct_sigma | 0.7 | SD log | A | - |  | Not identifiable from bands; % below detection would help |
+| high_pct_median | 1.2 | ug/L | E | Admissions |  | Calibrated to TRE items 09-10; simulated first PCT >= 0.5: median 1.9, p90 23 (data ~1.85, ~26) |
+| high_pct_sigma | 2.0 | SD log | E | Admissions |  | As above: long tail |
+| responder_half_life_median_h | 40.0 | hours | E | Admissions |  | Calibrated to TRE item 12, MRI only (n 244; p10-p90 21, 26.5, 34.8, 49, 69.8 h); simulated item 12: 19.7, 25.6, 34.1, 44.4, 63.0. Literature ~24 h (Meisner 2002) |
+| responder_half_life_sigma | 0.45 | SD log | E | Admissions |  | As above |
 | nonresponder_daily_change | 0.0 | fraction/day | A | - |  |  |
 | pre_peak_hours_min | 6.0 | hours | L | - |  | PCT peaks 12-24 h after insult |
 | pre_peak_hours_max | 24.0 | hours | L | - |  | As above |
@@ -42,7 +42,7 @@ extraction list; those values replace the placeholder when available.
 |---|---|---|---|---|---|---|
 | abx_first_dose_median_min | 60.0 | minutes | E | ED |  | PRONTO Table s19 (prescribed to given 27 min, plus assessment) |
 | abx_first_dose_sigma | 0.6 | SD log | A | - |  |  |
-| usual_duration_median_days | 5.0 | days | E | ED |  | PRONTO Table 4: any antibiotic median 5 days |
+| usual_duration_median_days | 5.0 | days | L | ED |  | PRONTO Table 4: any antibiotic median 5 days (IQR 1-9). No course-length data in the TRE; sensitivity range 3-7 days |
 | usual_duration_sigma | 0.5 | SD log | A | - |  |  |
 | usual_duration_mult_low | 0.8 | multiplier | A | - |  | Links usual course to curve type |
 | usual_duration_mult_responder | 1.0 | multiplier | A | - |  |  |
@@ -54,17 +54,25 @@ extraction list; those values replace the placeholder when available.
 | Parameter | Default | Unit | Source | Setting | Scenario lever | Notes / where to refine |
 |---|---|---|---|---|---|---|
 | pct_available | True | on/off | - | - | yes | Off = no-PCT reference |
-| p_pct0_taken | 0.95 | proportion | E | ED | yes | PRONTO Table 2: 94.8%. TRE item 3 |
+| p_pct0_taken | 0.95 | proportion | E | Admissions | yes | Default: PRONTO trial 94.8%. Per site, TRE item 03 (first PCT within 24 h): MRI 15.3%, NMG 1.8%, WYT 5.3%. Any PCT before ICU: 28.4%, 6.3%, 11.6% |
+| p_first_pct_before_arrival | 0.0 | proportion | A | - |  | TRE item 2 (percent_before_arrival) |
 | first_pct_median_h | 2.0 | hours | A | - |  | TRE item 2 |
 | first_pct_sigma | 0.8 | SD log | A | - |  | TRE item 2 |
-| p_repeat_2 | 0.5 | proportion | A | - | yes | TRE item 4 |
-| p_repeat_3 | 0.4 | proportion | A | - | yes | TRE item 4 |
-| p_repeat_later | 0.3 | proportion | A | - | yes | TRE item 4 |
+| first_pct_cdf | None | points | E | Admissions |  | Per site: TRE item 2 percentiles, limited to first PCT within 24 h. Median ~1.9 h MRI, ~0.7 h WYT, ~7.6 h NMG |
+| p_repeat_2 | 0.5 | proportion | E | Admissions | yes | Per site, TRE item 4 (whole stay): MRI 34%, NMG 18%, WYT 27% |
+| p_repeat_3 | 0.4 | proportion | E | Admissions | yes | Per site, TRE item 4 (whole stay): MRI 45%, NMG 34%, WYT 38% |
+| p_repeat_later | 0.3 | proportion | E | Admissions | yes | Per site, TRE item 4 (whole stay): MRI 52%, NMG 45%, WYT 51% |
+| p_repeat_by_band | None | dict | A | - |  | TRE item 5; None = same for all bands |
 | max_pct_tests | 7 | count | A | - | yes |  |
-| min_hours_between_tests | 12.0 | hours | A | - | yes | TRE item 6 |
+| repeat_timing | blood_round | - | A | - |  | blood_round or gap; TRE items 6-7 decide |
+| min_hours_between_tests | 12.0 | hours | A | - | yes | Used with blood_round timing |
+| test_gap_median_h | 24.0 | hours | A | - |  | Used with gap timing. TRE item 6 |
+| test_gap_sigma | 0.5 | SD log | A | - |  | TRE item 6 |
 | blood_round_hour | 7 | hour of day | A | - |  | TRE item 7 |
-| lab_tat_median_min | 90.0 | minutes | A | - | yes | TRE item 8 |
-| lab_tat_sigma | 0.5 | SD log | A | - |  | TRE item 8 |
+| lab_tat_median_min | 90.0 | minutes | A | - | yes | TRE item 8 (daytime) |
+| lab_tat_sigma | 0.5 | SD log | A | - |  | TRE item 8 (daytime) |
+| lab_tat_median_min_night | 90.0 | minutes | A | - |  | TRE item 8 (22:00-06:00) |
+| lab_tat_sigma_night | 0.5 | SD log | A | - |  | TRE item 8 (22:00-06:00) |
 
 ## Stop rule
 

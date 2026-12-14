@@ -12,6 +12,7 @@ class Trial:
         self.df_trial_results = pd.DataFrame()
         self.df_trial_results.index.name = "Run Number"
         self.patient_results = []
+        self.test_results = []
 
     def run_trial(self):
         rows = {}
@@ -20,6 +21,7 @@ class Trial:
             model.run()
             rows[run] = model.run_summary
             self.patient_results.append(model.results_df.reset_index())
+            self.test_results.append(model.tests_df)
         self.df_trial_results = pd.DataFrame.from_dict(rows, orient="index")
         self.df_trial_results.index.name = "Run Number"
         return self.df_trial_results
@@ -33,6 +35,10 @@ class Trial:
 
     def all_patients(self):
         return pd.concat(self.patient_results, ignore_index=True)
+
+    def all_tests(self):
+        """One row per PCT test, all runs."""
+        return pd.concat(self.test_results, ignore_index=True)
 
 
 def summarise_runs(df_runs):
