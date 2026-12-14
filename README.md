@@ -8,6 +8,8 @@ often clinicians act on advice to stop.
 The model is informed by aggregate routine data from three Manchester hospitals (Manchester Royal
 Infirmary, North Manchester General and Wythenshawe) and by published trials.
 
+**Try the interactive app:** https://pctdes-xb78v8abnnxc52heko4lc4.streamlit.app/
+
 > **Proof of concept.** Results show how the system behaves under stated assumptions; they are not
 > predictions. The routine data contain no antibiotic decisions, so how often stop advice is acted
 > on, and the usual course length, come from the literature.
