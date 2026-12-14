@@ -1,0 +1,19 @@
+# Local environment and OS files
+.conda/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Published papers (copyright) and old outputs
+literature/
+archive/output/
+
+# Model outputs
+output/
+*.csv
+!data/*.csv
