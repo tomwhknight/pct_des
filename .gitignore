@@ -7,7 +7,6 @@ __pycache__/
 .pytest_cache/
 
 # Claude Code local settings
-.claude/settings.local.json
 
 # Published papers (copyright) and old outputs
 literature/
@@ -20,3 +19,6 @@ output/
 
 # Old version of the model (kept locally, not shared)
 archive/
+
+# Claude Code tool settings (local only)
+.claude/
