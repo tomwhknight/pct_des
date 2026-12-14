@@ -53,7 +53,6 @@ scripts/run_test_like_mri.py   regenerates it
 assets/                        UoM and MFT logos for the app
 scripts/make_parameter_table.py
 tests/test_model.py
-archive/            previous version of the model
 ```
 
 ## Run

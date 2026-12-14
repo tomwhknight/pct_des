@@ -17,3 +17,6 @@ archive/output/
 output/
 *.csv
 !data/*.csv
+
+# Old version of the model (kept locally, not shared)
+archive/
