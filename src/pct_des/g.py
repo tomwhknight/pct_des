@@ -103,7 +103,11 @@ class g:
     ward_round_end_hour = 12
 
     # --- Behaviour ---
-    p_result_seen = 0.64  # result looked at, per review
+    # Result looked at, per review. 1.0 in the base case: trial adherence figures
+    # (stop_adherence) already include advice that was missed, so applying
+    # PRONTO's 64% as well would count it twice. Kept as a lever for
+    # result-visibility scenarios (e.g. alerts).
+    p_result_seen = 1.0
     stop_adherence = 0.50  # act on stop advice
     stop_adherence_early = 0.50  # used instead while the course is younger than early_period_h
     early_period_h = 48.0
@@ -333,8 +337,13 @@ PARAM_INFO = {
     "min_hours_to_first_review": ("Reviews", "hours", "A", "-", "PRONTO: senior review median 3 h", False),
     "ward_round_start_hour": ("Reviews", "hour of day", "A", "-", "", False),
     "ward_round_end_hour": ("Reviews", "hour of day", "A", "-", "", False),
-    "p_result_seen": ("Behaviour", "proportion", "L", "ED", "PRONTO Table 2: 63.5% seen", True),
-    "stop_adherence": ("Behaviour", "proportion", "L", "Ward", "Base case 50%; ward trials 35-77% (Airtable)", True),
+    "p_result_seen": ("Behaviour", "proportion", "A", "-",
+                      "1.0: already inside stop_adherence (trial adherence counts missed advice). "
+                      "PRONTO's 63.5% seen was early, in ED, not at ward reviews, so not applied; "
+                      "kept as a lever for visibility scenarios", True),
+    "stop_adherence": ("Behaviour", "proportion", "L", "Ward",
+                       "Base case 50%; ward trials 35-77% (Airtable). Share of stop advice acted on, "
+                       "including advice not seen", True),
     "stop_adherence_early": ("Behaviour", "proportion", "L", "ICU", "ADAPT-Sepsis: lower adherence to early stop advice", True),
     "early_period_h": ("Behaviour", "hours", "A", "-", "", True),
     "master_seed": ("Simulation", "-", "-", "-", "", False),
@@ -354,7 +363,7 @@ def parameter_table():
     rows = []
     for name, (group, unit, source, setting, note, lever) in PARAM_INFO.items():
         rows.append({
-            "Group": group, "Parameter": name, "Default": _DEFAULTS[name],
+            "Group": group, "Parameter": name, "Default": str(_DEFAULTS[name]),
             "Unit": unit, "Source": source, "Setting": setting,
             "Scenario lever": "yes" if lever else "", "Notes / where to refine": note,
         })

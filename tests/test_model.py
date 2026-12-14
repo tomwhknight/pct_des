@@ -112,3 +112,16 @@ def test_calibration_table_runs():
     assert 85 < pct < 100
     bands = cal.query("item == '09_first_pct_band'").model.sum()
     assert abs(bands - 100) < 1e-6
+
+
+def test_test_like_mri_copies_testing_only():
+    from pct_des import run_scenario, testing_of
+
+    changes = testing_of("MRI")
+    assert changes["p_pct0_taken"] == 0.153
+    out = run_scenario("NMG", changes, {"number_of_runs": 3, **SMALL})
+    r = out["result"]
+    # same patients, more testing, shorter or equal courses
+    assert (r["difference"].loc["n_patients", "mean"]) == 0
+    assert out["headline"]["scenario_tests_per_100"] > out["headline"]["baseline_tests_per_100"]
+    assert out["headline"]["change_days_per_admission"] <= 0

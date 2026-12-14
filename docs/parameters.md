@@ -93,8 +93,8 @@ extraction list; those values replace the placeholder when available.
 
 | Parameter | Default | Unit | Source | Setting | Scenario lever | Notes / where to refine |
 |---|---|---|---|---|---|---|
-| p_result_seen | 0.64 | proportion | L | ED | yes | PRONTO Table 2: 63.5% seen |
-| stop_adherence | 0.5 | proportion | L | Ward | yes | Base case 50%; ward trials 35-77% (Airtable) |
+| p_result_seen | 1.0 | proportion | A | - | yes | 1.0: already inside stop_adherence (trial adherence counts missed advice). PRONTO's 63.5% seen was early, in ED, not at ward reviews, so not applied; kept as a lever for visibility scenarios |
+| stop_adherence | 0.5 | proportion | L | Ward | yes | Base case 50%; ward trials 35-77% (Airtable). Share of stop advice acted on, including advice not seen |
 | stop_adherence_early | 0.5 | proportion | L | ICU | yes | ADAPT-Sepsis: lower adherence to early stop advice |
 | early_period_h | 48.0 | hours | A | - | yes |  |
 

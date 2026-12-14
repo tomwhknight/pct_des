@@ -44,10 +44,13 @@ src/pct_des/
   trial.py          Trial: multiple runs, summary with 95% CI
   run.py            single_run / run_trial / compare / run_sites
   calibration.py    model's version of the TRE outputs
+  scenarios.py      presets (this hospital now, test like MRI, every admission tested), sweep
   distributions.py  seeded distributions with .sample()
 app/streamlit_app.py
 docs/parameters.md  parameter table (generated)
-docs/parked_scenarios_and_app.md  agreed but not built: scenarios, sweep, app redesign
+docs/results_test_like_mri.md  key scenario: WYT and NMGH test like MRI
+scripts/run_test_like_mri.py   regenerates it
+assets/                        UoM and MFT logos for the app
 scripts/make_parameter_table.py
 tests/test_model.py
 archive/            previous version of the model
